@@ -1,0 +1,138 @@
+<div class="cart">
+  <h1>🛍️ My Shopping Cart</h1>
+  <div id="products"></div>
+
+  <div class="summary">
+    <h2>Total: EGP <span id="total">0</span></h2>
+    <button onclick="checkout()">Proceed to Checkout</button>
+  </div>
+</div>
+
+<style>
+.cart {
+  font-family: Arial, sans-serif;
+  max-width: 750px;
+  margin: auto;
+  padding: 25px;
+  background: #fff7fa;
+  border-radius: 18px;
+  color: #624c59;
+}
+h1 { text-align: center; }
+
+.product {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 5px;
+  border-bottom: 1px solid #eadde5;
+}
+
+.product-info { flex: 1; }
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+button {
+  background: #dba9c1;
+  color: #513c49;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+
+button:hover { background: #c98eac; }
+
+.remove {
+  background: #f0d9e3;
+}
+
+.summary {
+  text-align: right;
+  padding-top: 20px;
+}
+
+.empty {
+  text-align: center;
+  padding: 30px;
+}
+</style>
+
+<script>
+// ADD ALL YOUR PRODUCTS HERE
+const items = [
+  {name:"Cute Notebook", price:120, qty:1},
+  {name:"Pastel Pens", price:60, qty:1},
+  {name:"Highlighter Set", price:90, qty:1},
+  {name:"Sketchbook", price:150, qty:1},
+  {name:"Colored Pencils", price:180, qty:1},
+  {name:"Sticky Notes", price:45, qty:1},
+  {name:"Pencil Case", price:110, qty:1},
+  {name:"Acrylic Paints", price:200, qty:1},
+  {name:"Markers Set", price:130, qty:1},
+  {name:"Washi Tape", price:35, qty:1},
+  {name:"Eraser Set", price:25, qty:1},
+  {name:"Paint Brushes", price:85, qty:1}
+];
+
+function render() {
+  const container = document.getElementById("products");
+  container.innerHTML = "";
+  let total = 0;
+  let count = 0;
+
+  items.forEach((item, i) => {
+    if (item.qty <= 0) return;
+
+    total += item.price * item.qty;
+    count += item.qty;
+
+    container.innerHTML += `
+      <div class="product">
+        <div class="product-info">
+          <b>${item.name}</b><br>
+          EGP ${item.price}
+        </div>
+        <div class="controls">
+          <button onclick="change(${i},-1)">−</button>
+          <span>${item.qty}</span>
+          <button onclick="change(${i},1)">+</button>
+          <button class="remove" onclick="removeItem(${i})">×</button>
+        </div>
+      </div>
+    `;
+  });
+
+  if (count === 0) {
+    container.innerHTML =
+      '<div class="empty">Your cart is empty 🛍️</div>';
+  }
+
+  document.getElementById("total").textContent = total;
+}
+
+function change(i, amount) {
+  items[i].qty = Math.max(0, items[i].qty + amount);
+  render();
+}
+
+function removeItem(i) {
+  items[i].qty = 0;
+  render();
+}
+
+function checkout() {
+  if (!items.some(item => item.qty > 0)) {
+    alert("Your cart is empty!");
+    return;
+  }
+  alert("Thank you for shopping with us! 💗");
+}
+
+render();
+</script>
