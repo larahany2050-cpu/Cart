@@ -72,7 +72,7 @@ button.addEventListener("click", async () => {
   try {
     const result = await signInAnonymously(auth);
     const userId = result.user.uid;
-    const itemRef = ref(db, carts/${userId}/items/${productId});
+    const itemRef = ref(db, `carts/${userId}/items/${productId}`);
 
     await runTransaction(itemRef, (item) => {
       if (item) {
