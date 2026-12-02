@@ -1,16 +1,100 @@
 <!DOCTYPE html>
 <html>
-<body style="margin:0; padding:10px;">
-<button style="
-background:#d9a5aa;
-color:white;
-border:0;
-padding:12px 24px;
-border-radius:20px;
-font-size:15px;
-cursor:pointer;
-">
-Add to Cart
-</button>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    text-align: center;
+  }
+  button {
+    background: #dba9c1;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 22px;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+  #message {
+    color: #8d5672;
+    font-size: 13px;
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+
+<button id="addButton">Add to Cart</button>
+<div id="message"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import { getDatabase, ref, runTransaction } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDgbY2pxk-o0Ru7VaomjNk78HE9uZ3Wqzo",
+  authDomain: "stationary-shop-48894.firebaseapp.com",
+  databaseURL: "https://stationary-shop-48894-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "stationary-shop-48894",
+  storageBucket: "stationary-shop-48894.firebasestorage.app",
+  messagingSenderId: "232043033554",
+  appId: "1:232043033554:web:1e36da66a844d5f3a94e0b"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+const params = new URLSearchParams(window.location.search);
+const productId = params.get("id");
+const productName = params.get("name");
+const productPrice = Number(params.get("price"));
+
+const button = document.getElementById("addButton");
+const message = document.getElementById("message");
+
+button.addEventListener("click", async () => {
+  if (!productId || !productName || !Number.isFinite(productPrice) || productPrice <= 0) {
+    message.textContent = "Product details are missing.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Adding...";
+
+  try {
+    const result = await signInAnonymously(auth);
+    const userId = result.user.uid;
+    const itemRef = ref(db, carts/${userId}/items/${productId});
+
+    await runTransaction(itemRef, (item) => {
+      if (item) {
+        item.qty = (item.qty || 0) + 1;
+        return item;
+      }
+      return {
+        name: productName,
+        price: productPrice,
+        qty: 1
+      };
+    });
+
+    message.textContent = "Added to cart!";
+  } catch (error) {
+    message.textContent = "Couldn't add item. Please try again.";
+    console.error(error);
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+
 </body>
 </html>
