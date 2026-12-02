@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
 <title>My Shopping Cart</title>
 
 <style>
@@ -52,7 +51,6 @@ button {
 }
 
 button:hover { background: #c98eac; }
-
 .remove { background: #f0d9e3; }
 
 .summary {
@@ -67,11 +65,11 @@ button:hover { background: #c98eac; }
 
 #status {
   text-align: center;
-  font-size: 13px;
   color: #8d5672;
+  font-size: 13px;
 }
 
-@media(max-width: 450px) {
+@media(max-width:450px) {
   .cart { padding: 15px; }
   .product { flex-wrap: wrap; }
 }
@@ -126,7 +124,6 @@ const totalElement = document.getElementById("total");
 const status = document.getElementById("status");
 
 let cartItems = {};
-let userCartRef;
 
 function makeButton(label, className, action) {
   const button = document.createElement("button");
@@ -155,7 +152,6 @@ function render() {
   entries.forEach(([id, item]) => {
     const price = Number(item.price) || 0;
     const qty = Number(item.qty) || 0;
-
     total += price * qty;
 
     const product = document.createElement("div");
@@ -175,13 +171,16 @@ function render() {
     const controls = document.createElement("div");
     controls.className = "controls";
 
-    const minus = makeButton("−", "", () => change(id, -1));
     const quantity = document.createElement("span");
     quantity.textContent = qty;
-    const plus = makeButton("+", "", () => change(id, 1));
-    const removeButton = makeButton("×", "remove", () => removeItem(id));
 
-    controls.append(minus, quantity, plus, removeButton);
+    controls.append(
+      makeButton("−", "", () => change(id, -1)),
+      quantity,
+      makeButton("+", "", () => change(id, 1)),
+      makeButton("×", "remove", () => removeItem(id))
+    );
+
     product.append(info, controls);
     container.appendChild(product);
   });
@@ -190,7 +189,10 @@ function render() {
 }
 
 async function change(id, amount) {
-  const itemRef = ref(db, carts/${auth.currentUser.uid}/items/${id});
+  const itemRef = ref(
+    db,
+    carts/${auth.currentUser.uid}/items/${id}
+  );
 
   try {
     await runTransaction(itemRef, item => {
@@ -203,13 +205,16 @@ async function change(id, amount) {
       return { ...item, qty: newQty };
     });
   } catch (error) {
-    status.textContent = "Couldn't update quantity. Please try again.";
+    status.textContent = "Couldn't update quantity.";
     console.error(error);
   }
 }
 
 async function removeItem(id) {
-  const itemRef = ref(db, carts/${auth.currentUser.uid}/items/${id});
+  const itemRef = ref(
+    db,
+    carts/${auth.currentUser.uid}/items/${id}
+  );
 
   try {
     await remove(itemRef);
@@ -233,7 +238,10 @@ async function startCart() {
     const result = await signInAnonymously(auth);
     const userId = result.user.uid;
 
-    userCartRef = ref(db, carts/${userId}/items);
+    const userCartRef = ref(
+      db,
+      carts/${userId}/items
+    );
 
     onValue(userCartRef, snapshot => {
       cartItems = snapshot.val() || {};
