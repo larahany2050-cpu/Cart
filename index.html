@@ -1,16 +1,20 @@
-<div class="cart">
-  <h1>🛍️ My Shopping Cart</h1>
-  <div id="products"></div>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <div class="summary">
-    <h2>Total: EGP <span id="total">0</span></h2>
-    <button onclick="checkout()">Proceed to Checkout</button>
-  </div>
-</div>
+<title>My Shopping Cart</title>
 
 <style>
-.cart {
+body {
+  margin: 0;
+  padding: 15px;
   font-family: Arial, sans-serif;
+  background: white;
+}
+
+.cart {
   max-width: 750px;
   margin: auto;
   padding: 25px;
@@ -18,6 +22,7 @@
   border-radius: 18px;
   color: #624c59;
 }
+
 h1 { text-align: center; }
 
 .product {
@@ -48,9 +53,7 @@ button {
 
 button:hover { background: #c98eac; }
 
-.remove {
-  background: #f0d9e3;
-}
+.remove { background: #f0d9e3; }
 
 .summary {
   text-align: right;
@@ -61,89 +64,194 @@ button:hover { background: #c98eac; }
   text-align: center;
   padding: 30px;
 }
-</style>
 
-<script>
-// ADD ALL YOUR PRODUCTS HERE
-const items = [
-  {name:"Hardcover Notebook", price:120, qty:1},
-  {name:"Softcover Notebook", price:110, qty:1},
-  {name:"Sticky Notes", price:35, qty:1},
-  {name:"Coloured Papers", price:40, qty:1},
-  {name:"Graph Notebooks", price:150, qty:1},
-  {name:"Journals", price:210, qty:1},
-  {name:"Staplers", price:35, qty:1},
-  {name:"Binders", price:170, qty:1},
-  {name:"Files", price:30, qty:1},
-  {name:"Tape Dispensers", price:35, qty:1},
-  {name:"Scissors", price:20, qty:1},
-  {name:"Washi Tape", price:30, qty:1},
-  {name:"Glue Stick", price:15, qty:1},
-  {name:"Glitter", price:20, qty:1},
-  {name:"Stickers", price:35, qty:1},
-  {name:"Decorative Paper", price:50, qty:1},
-  {name:"Beads", price:135, qty:1},
-  {name:"Paint Brushes", price:100, qty:1},
-  {name:"Canvases", price:230, qty:1},
-  {name:"Acrylic Paints", price:150, qty:1},
-  {name:"Water Colours", price:130, qty:1},
-  {name:"Coloured Pencils", price:650, qty:1},
-  {name:"Oil Pastels", price430, qty:1},  
-];
+#status {
+  text-align: center;
+  font-size: 13px;
+  color: #8d5672;
+}
+
+@media(max-width: 450px) {
+  .cart { padding: 15px; }
+  .product { flex-wrap: wrap; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="cart">
+  <h1>🛍️ My Shopping Cart</h1>
+  <p id="status">Loading your cart...</p>
+  <div id="products"></div>
+
+  <div class="summary">
+    <h2>Total: EGP <span id="total">0</span></h2>
+    <button id="checkout">Proceed to Checkout</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+import {
+  getAuth,
+  signInAnonymously
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+  getDatabase,
+  ref,
+  onValue,
+  runTransaction,
+  remove
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDgbY2pxk-o0Ru7VaomjNk78HE9uZ3Wqzo",
+  authDomain: "stationary-shop-48894.firebaseapp.com",
+  databaseURL: "https://stationary-shop-48894-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "stationary-shop-48894",
+  storageBucket: "stationary-shop-48894.firebasestorage.app",
+  messagingSenderId: "232043033554",
+  appId: "1:232043033554:web:1e36da66a844d5f3a94e0b"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+const container = document.getElementById("products");
+const totalElement = document.getElementById("total");
+const status = document.getElementById("status");
+
+let cartItems = {};
+let userCartRef;
+
+function makeButton(label, className, action) {
+  const button = document.createElement("button");
+  button.textContent = label;
+  if (className) button.className = className;
+  button.addEventListener("click", action);
+  return button;
+}
 
 function render() {
-  const container = document.getElementById("products");
-  container.innerHTML = "";
-  let total = 0;
-  let count = 0;
+  container.replaceChildren();
 
-  items.forEach((item, i) => {
-    if (item.qty <= 0) return;
+  const entries = Object.entries(cartItems).filter(
+    ([id, item]) => item && item.qty > 0
+  );
 
-    total += item.price * item.qty;
-    count += item.qty;
-
-    container.innerHTML += `
-      <div class="product">
-        <div class="product-info">
-          <b>${item.name}</b><br>
-          EGP ${item.price}
-        </div>
-        <div class="controls">
-          <button onclick="change(${i},-1)">−</button>
-          <span>${item.qty}</span>
-          <button onclick="change(${i},1)">+</button>
-          <button class="remove" onclick="removeItem(${i})">×</button>
-        </div>
-      </div>
-    `;
-  });
-
-  if (count === 0) {
-    container.innerHTML =
-      '<div class="empty">Your cart is empty 🛍️</div>';
+  if (entries.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "Your cart is empty 🛍️";
+    container.appendChild(empty);
   }
 
-  document.getElementById("total").textContent = total;
+  let total = 0;
+
+  entries.forEach(([id, item]) => {
+    const price = Number(item.price) || 0;
+    const qty = Number(item.qty) || 0;
+
+    total += price * qty;
+
+    const product = document.createElement("div");
+    product.className = "product";
+
+    const info = document.createElement("div");
+    info.className = "product-info";
+
+    const name = document.createElement("b");
+    name.textContent = item.name;
+
+    const priceText = document.createElement("div");
+    priceText.textContent = "EGP " + price;
+
+    info.append(name, priceText);
+
+    const controls = document.createElement("div");
+    controls.className = "controls";
+
+    const minus = makeButton("−", "", () => change(id, -1));
+    const quantity = document.createElement("span");
+    quantity.textContent = qty;
+    const plus = makeButton("+", "", () => change(id, 1));
+    const removeButton = makeButton("×", "remove", () => removeItem(id));
+
+    controls.append(minus, quantity, plus, removeButton);
+    product.append(info, controls);
+    container.appendChild(product);
+  });
+
+  totalElement.textContent = total;
 }
 
-function change(i, amount) {
-  items[i].qty = Math.max(0, items[i].qty + amount);
-  render();
+async function change(id, amount) {
+  const itemRef = ref(db, carts/${auth.currentUser.uid}/items/${id});
+
+  try {
+    await runTransaction(itemRef, item => {
+      if (!item) return item;
+
+      const newQty = (item.qty || 0) + amount;
+
+      if (newQty <= 0) return null;
+
+      return { ...item, qty: newQty };
+    });
+  } catch (error) {
+    status.textContent = "Couldn't update quantity. Please try again.";
+    console.error(error);
+  }
 }
 
-function removeItem(i) {
-  items[i].qty = 0;
-  render();
+async function removeItem(id) {
+  const itemRef = ref(db, carts/${auth.currentUser.uid}/items/${id});
+
+  try {
+    await remove(itemRef);
+  } catch (error) {
+    status.textContent = "Couldn't remove this item.";
+    console.error(error);
+  }
 }
 
-function checkout() {
-  if (!items.some(item => item.qty > 0)) {
+document.getElementById("checkout").addEventListener("click", () => {
+  if (Object.keys(cartItems).length === 0) {
     alert("Your cart is empty!");
     return;
   }
-  alert("Thank you for shopping with us! 💗");
+
+  alert("Checkout will be set up next!");
+});
+
+async function startCart() {
+  try {
+    const result = await signInAnonymously(auth);
+    const userId = result.user.uid;
+
+    userCartRef = ref(db, carts/${userId}/items);
+
+    onValue(userCartRef, snapshot => {
+      cartItems = snapshot.val() || {};
+      status.textContent = "";
+      render();
+    }, error => {
+      status.textContent = "Couldn't load your cart.";
+      console.error(error);
+    });
+
+  } catch (error) {
+    status.textContent = "Couldn't connect to your cart.";
+    console.error(error);
+  }
 }
 
-render();
+startCart();
 </script>
+
+</body>
+</html>
