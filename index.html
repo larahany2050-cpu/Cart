@@ -191,7 +191,7 @@ function render() {
 async function change(id, amount) {
   const itemRef = ref(
     db,
-    carts/${auth.currentUser.uid}/items/${id}
+    `carts/${auth.currentUser.uid}/items/${id}`
   );
 
   try {
@@ -213,7 +213,7 @@ async function change(id, amount) {
 async function removeItem(id) {
   const itemRef = ref(
     db,
-    carts/${auth.currentUser.uid}/items/${id}
+    `carts/${auth.currentUser.uid}/items/${id}`
   );
 
   try {
@@ -240,7 +240,7 @@ async function startCart() {
 
     const userCartRef = ref(
       db,
-      carts/${userId}/items
+      `carts/${userId}/items`
     );
 
     onValue(userCartRef, snapshot => {
